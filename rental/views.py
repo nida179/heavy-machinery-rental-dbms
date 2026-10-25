@@ -6,6 +6,7 @@ from django.utils import timezone
 from rest_framework import viewsets, permissions, status, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from django_filters.rest_framework import DjangoFilterBackend
 
@@ -24,6 +25,21 @@ class IsOwnerOrReadOnly(permissions.BasePermission):
         if request.method in permissions.SAFE_METHODS:
             return True
         return request.user and request.user.is_authenticated and request.user.is_staff
+
+
+class MeView(APIView):
+    """
+    GET /api/me/ -> who is logged in, and are they staff?
+    The frontend uses this to show or hide the admin dashboard.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response({
+            'username': request.user.username,
+            'is_staff': request.user.is_staff,
+        })
+
 
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
@@ -75,7 +91,7 @@ class BookingViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAdminUser])
     def reject(self, request, pk=None):
         booking = self.get_object()
-        booking.status = 'rejected'
+        booking.status = 'Cancelled'  # was 'rejected', which is not a valid STATUS_CHOICE
         booking.save()
         return Response({'status': 'booking rejected'})
 
@@ -100,10 +116,11 @@ class DashboardViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=['get'])
     def overdue(self, request):
-        today = timezone.now().date()
+        # Booking has end_datetime (not end_date) and its statuses are
+        # Pending/Approved/Ongoing/Completed/Cancelled (not 'confirmed').
         overdue_bookings = Booking.objects.filter(
-            end_date__lt=today,
-            status='confirmed',
+            end_datetime__lt=timezone.now(),
+            status__in=['Approved', 'Ongoing'],
         )
         serializer = BookingSerializer(overdue_bookings, many=True)
         return Response(serializer.data)
