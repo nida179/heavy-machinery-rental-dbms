@@ -3,3 +3,5 @@ ___pycache___/
 *.pyc
 db.sqlite3
 .idea/
+.env
+backup/
