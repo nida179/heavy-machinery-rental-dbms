@@ -142,5 +142,5 @@ python manage.py test
 
 ## Contributors
 
-- Nida Hafeez
-- Fatima Fahad
+- Nida Hafeez B24110006
+- Fatima Fahad B24110006043
