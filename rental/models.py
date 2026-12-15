@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 # Each class -> becomes a table
 # Each attribute -> becomes a column
@@ -23,6 +24,10 @@ class Customer(models.Model):
     cnic = models.CharField(max_length=15, unique=True)
     password = models.CharField(max_length=128)
     created_at = models.DateTimeField(auto_now_add=True)
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        null = True, blank = True, related_name='customer_profile'
+    )
 
     def __str__(self):
         return self.name

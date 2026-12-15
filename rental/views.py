@@ -1,6 +1,7 @@
 """
 views.py — Heavy Machinery Rental Management System
 """
+from rest_framework.exceptions import ValidationError
 from django.db.models import Sum, Q
 from django.utils import timezone
 from rest_framework import viewsets, permissions, status, filters
@@ -75,11 +76,17 @@ class BookingViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         if not self.request.user.is_staff:
-            qs = qs.filter(customer__user=self.request.user)
+            qs = qs.filter(cust__user=self.request.user)
         status_param = self.request.query_params.get('status')
         if status_param:
             qs = qs.filter(status=status_param)
+        qs = qs.order_by('-booking_id')
         return qs
+    def perform_create(self, serializer):
+        customer = Customer.objects.filter(user=self.request.user).first()
+        if customer is None:
+            raise ValidationError({'detail': 'No Customer profile is linked to this account.'})
+        serializer.save(cust=customer)
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAdminUser])
     def approve(self, request, pk=None):

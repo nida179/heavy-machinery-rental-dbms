@@ -42,7 +42,7 @@ class BookingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Booking
         fields = '__all__'
-        read_only_fields = ('total_cost',)
+        read_only_fields = ('total_cost','cust')
 
     def validate(self, data):
         """
